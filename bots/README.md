@@ -1,61 +1,41 @@
-# Tank Battle Bots
+# Tank Battle bot examples
 
-Example bots for the Tank Battle Hackathon.
+| Example | Python | Node.js | Behaviour |
+|---------|--------|---------|-----------|
+| Simple | [simple_bot.py](python/simple_bot.py) | [simple_bot.cjs](node/simple_bot.cjs) | Random patrol, visible enemies and power-ups |
+| Smart | [smart_bot.py](python/smart_bot.py) | [smart_bot.cjs](node/smart_bot.cjs) | Waypoint patrol, target selection and evasive movement |
 
-## Sequential tournaments
+Ask the organiser for the arena URL and one match key per bot. Run each bot
+with a different name and key. Use the server’s network address if you are
+on another computer.
 
-Run the saved strategies in a round robin, with both spawn orders per pairing:
+## Python
 
-```powershell
-node .\node\tournament.cjs
-```
-
-Add a final free-for-all with every selected bot:
-
-```powershell
-node .\node\tournament.cjs --final-ffa
-```
-
-Matches run sequentially, and standings/history are saved after each match.
-See [the tournament guide](node/TOURNAMENT.md) for options, results and adding bots.
-
-## Tested counter and cover strategies
-
-The Node.js versions of Tank 1's counter strategy and Tank 2's cover strategy are
-saved in [node/](node/README.md). From this directory, run both with:
+From the repository root:
 
 ```powershell
-node .\node\play-match.cjs
+python -m pip install -r bots/python/requirements.txt
+python bots/python/simple_bot.py --name "Python Simple" --api-key SIMPLE_KEY --server http://localhost:3001
+python bots/python/smart_bot.py SMART_KEY http://localhost:3001 "Python Smart"
 ```
 
-This creates and plays a new match on `http://localhost:3001`. The bots require
-Node.js 18 or newer and use full spectator-map information. See the linked README
-for running either bot separately with an existing API key.
+Start each bot in its own terminal.
 
-A third Node.js bot, `node/spawn-hunter.cjs`, identifies and guards the opponent's
-spawn, pre-aims during the respawn delay, and fires when the opponent reappears.
-It works with either tank's API key; see [the Node.js bot instructions](node/README.md#spawn-hunter).
+## Node.js
 
-For one match with all three, see the [three-bot runner](node/README.md#run-a-three-bot-match).
+Use Node.js 22.12 or later. The examples use built-in `fetch` and need no npm
+packages. From the repository root, run each bot in its own terminal:
 
-## Quick Start
-
-### 1. Get your API Key
-
-Ask the organiser for the arena URL and your match key from **Game Setup**.
-From another computer, use the arena’s network address in `--server`.
-
-### 2. Run a Bot
-
-From the `bots` directory:
-```bash
-cd python
-python -m pip install -r requirements.txt
-python simple_bot.py --name "My Bot" --api-key YOUR_API_KEY --server http://localhost:3001
+```powershell
+node bots/node/simple_bot.cjs --api-key SIMPLE_KEY --name "Node Simple" --server http://localhost:3001
+node bots/node/smart_bot.cjs --api-key SMART_KEY --name "Node Smart" --server http://localhost:3001
 ```
 
-With a match key, `simple_bot.py` registers its name and waits for the organiser
-to start. For your own bot, poll `GET /game/state` and act when `status` is `running`.
+The organiser can start the match after two bots register. Both Node.js examples
+poll `GET /game/state` for the match status and map dimensions, and use their own
+tank status and scan for gameplay. They wait while the match is paused or finished
+and use the same keys when the organiser selects **Play Again**. Use Ctrl+C to
+stop a bot. If the organiser creates a new match, relaunch with a new key.
 
 ## API Reference
 

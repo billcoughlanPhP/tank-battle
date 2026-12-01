@@ -117,7 +117,7 @@ bundled Node.js bots poll about every 250 ms while waiting.
 **Play Again** uses the same bots and keys. After a match ends, dismiss the
 results overlay, enter the organiser token in **Game Setup** on localhost,
 and select **Play Again**. It starts a fresh round with the same roster, map
-size, score limit and starting time. Scores and tank state reset. Standalone
+size, score limit and starting time. Scores and tank state reset. The included
 Node.js bots wait for the next round. If a bot has stopped, relaunch it with
 its existing name and key. **Create game & get keys** creates a different
 match with new keys.
@@ -153,6 +153,8 @@ tank-battle/
 ```
 
 ## Writing Your Bot
+
+See the [bot examples](bots/README.md) for simple and smart bots in Python and Node.js.
 
 ### Python example
 
@@ -254,21 +256,6 @@ Use `node server/admin.cjs resume` to resume a paused match or
 `node server/admin.cjs lobby` to start a match from the registry lobby.
 An optional port follows the command and defaults to 3001.
 
-## Run a three-bot match
-
-With the server running and its organiser token set in your terminal, run this
-from the repository root on the server host:
-
-```powershell
-node bots/node/run-three-bot-match.cjs
-```
-
-The runner creates and plays a 60-second match with Counter, Cover and Spawn
-Hunter. It uses the medium map and a five-kill limit. Watch on the arena page
-and see the results in the terminal. The runner requires an empty or finished
-arena. For a different port, pass a localhost URL such as `http://localhost:3002`.
-See the [Node bot guide](bots/node/README.md) for individual bots and tournaments.
-
 ## Development
 
 ### Run tests
@@ -278,7 +265,6 @@ From the repository root, after installing the client and server dependencies:
 ```powershell
 npm --prefix server test
 node --test client/src/game-setup.test.js client/src/scoreboard.test.js
-node --test bots/node/*.test.cjs
 ```
 
 For the Playwright browser suite, install the root dependencies and Chromium.

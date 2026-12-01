@@ -1,7 +1,0 @@
-{
-  "bots": [
-    { "id": "counter", "name": "Counter", "module": "./tank1-counter.cjs", "factory": "createCounterTank" },
-    { "id": "cover", "name": "Cover", "module": "./tank2-cover.cjs", "factory": "createTacticalTank" },
-    { "id": "spawn-hunter", "name": "Spawn Hunter", "module": "./spawn-hunter.cjs", "factory": "createSpawnHunter" }
-  ]
-}
