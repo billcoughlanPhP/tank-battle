@@ -1,0 +1,350 @@
+# TANK BATTLE API - LLM REFERENCE
+# Version: 1.0
+# Base URL: http://localhost:3001
+# Protocol: REST + WebSocket (Socket.IO)
+
+================================================================================
+AUTHENTICATION
+================================================================================
+Method: API Key via Header or Query Parameter
+Header: X-API-Key: {uuid}
+Query: ?apiKey={uuid}
+Scope: Required for all /tank/* endpoints
+Keys: Obtained from POST /game/new response
+
+================================================================================
+ENDPOINTS - GAME MANAGEMENT (No Auth Required)
+================================================================================
+
+POST /game/new
+  Description: Create new game, get API keys for both tanks
+  Request: {}
+  Response: {
+    success: true,
+    tank1: {id: "tank1", apiKey: "uuid"},
+    tank2: {id: "tank2", apiKey: "uuid"}
+  }
+
+POST /game/start
+  Description: Start the game (status: waiting -> running)
+  Request: {}
+  Response: {success: true, message: "Game started!"}
+  Error: {error: "Game already started or finished"}
+
+POST /game/stop
+  Description: Pause the game
+  Request: {}
+  Response: {success: true, message: "Game paused"}
+
+POST /game/resume
+  Description: Resume paused game
+  Request: {}
+  Response: {success: true, message: "Game resumed"}
+
+POST /game/setConfig
+  Description: Configure game settings (only when paused/waiting)
+  Request: {time: 180, scoreLimit: 5}
+  Parameters:
+    - time: number (0-3600 seconds)
+    - scoreLimit: number (1-99 kills to win)
+  Response: {success: true, message: "Config updated"}
+
+GET /game/state
+  Description: Get full game state (spectator view)
+  Response: SpectatorState object (see DATA STRUCTURES)
+
+GET /status
+  Description: Server health check
+  Response: {status: "ok", game: {status: "running", tanks: [...], tick: 123}}
+
+================================================================================
+ENDPOINTS - DEMO MODE (No Auth Required)
+================================================================================
+
+POST /game/demo/start
+  Description: Start AI demo battle (invulnerable tanks, auto-restart)
+  Response: {success: true, message: "Demo mode started"}
+
+POST /game/demo/stop
+  Description: Stop demo mode
+  Response: {success: true, message: "Demo mode stopped"}
+
+================================================================================
+ENDPOINTS - TANK CONTROL (Auth Required)
+================================================================================
+
+POST /tank/move
+  Description: Move tank forward or backward
+  Request: {direction: "forward" | "backward"}
+  Response: {success: true, tankId: "tank1", action: "move", direction: "forward"}
+  Error: {error: "Invalid direction. Use \"forward\" or \"backward\""}
+
+POST /tank/rotate
+  Description: Rotate tank chassis (body)
+  Request: {direction: "left" | "right"}
+  Response: {success: true, tankId: "tank1", action: "rotate", direction: "left"}
+  Error: {error: "Invalid direction. Use \"left\" or \"right\""}
+
+POST /tank/turret
+  Description: Rotate turret to absolute angle
+  Request: {angle: 0-360}
+  Notes:
+    - 0 = North, 90 = East, 180 = South, 270 = West
+    - Turret rotates at 240°/second
+    - Independent of chassis rotation
+  Response: {success: true, tankId: "tank1", action: "turret", angle: 45}
+  Error: {error: "Invalid angle. Provide a number 0-360"}
+
+POST /tank/fire
+  Description: Fire cannon
+  Request: {}
+  Response (success): {success: true, tankId: "tank1", action: "fire"}
+  Response (cooldown): {success: false, tankId: "tank1", action: "fire", reason: "Cooldown active or tank dead"}
+  Notes:
+    - Cooldown: 0.8 seconds (0.4s with rapidfire powerup)
+    - Damage: 25 HP per hit
+    - Hitscan: instant hit, blocked by obstacles
+
+GET /tank/scan
+  Description: Get visible entities in field of view
+  Response: {
+    tankId: "tank1",
+    position: {x: 5.0, y: 10.0},
+    visible: [
+      {type: "tank", x: 12.0, y: 8.0, data: {id: "tank2"}},
+      {type: "powerup", x: 7.0, y: 9.0, data: {id: "p1", type: "health", amount: 30}},
+      {type: "obstacle", x: 6.0, y: 10.0}
+    ]
+  }
+  Notes:
+    - View cone: 45° in turret direction
+    - View range: 20 grid units
+
+GET /tank/status
+  Description: Get own tank status
+  Response: {
+    tankId: "tank1",
+    x: 5.0,
+    y: 10.0,
+    chassisRotation: 135,
+    turretRotation: 45,
+    hp: 75,
+    alive: true,
+    fireCooldownRemaining: 0.3,
+    effects: {shield: 0, speedBoost: 5.2, rapidFire: 0, empDisabled: 0},
+    score: 2
+  }
+
+================================================================================
+DATA STRUCTURES
+================================================================================
+
+SpectatorState {
+  tick: number                    // Game tick (10/second)
+  timeRemaining: number           // Seconds left
+  scoreLimit: number              // Kills to win
+  status: "waiting"|"running"|"stopped"|"finished"
+  demoMode: boolean
+  winner: string|null             // "tank1", "tank2", or null
+  tanks: TankState[]
+  grid: GridState
+  projectiles: ProjectileState[]
+  score: {tank1: number, tank2: number}
+  events: GameEvent[]
+  visibility: {tank1: {visibleCells: string[]}, tank2: {visibleCells: string[]}}
+}
+
+TankState {
+  id: string                      // "tank1" or "tank2"
+  x: number                       // X position (0-30)
+  y: number                       // Y position (0-30)
+  chassisRotation: number         // Body angle (0-360°, 0=North)
+  turretRotation: number          // Turret angle (0-360°, 0=North)
+  hp: number                      // Health (0-100)
+  alive: boolean
+  fireCooldownRemaining: number   // Seconds until can fire
+  effects: {
+    shield: number                // Seconds remaining (blocks next hit)
+    speedBoost: number            // Seconds remaining (1.5x speed)
+    rapidFire: number             // Seconds remaining (2x fire rate)
+    empDisabled: number           // Seconds remaining (turret disabled)
+  }
+}
+
+GridState {
+  width: 30
+  height: 30
+  cells: number[][]               // 0=empty, 1=obstacle
+  elevation: number[][]           // 0=low, 1=normal, 2=high
+  powerUps: PowerUp[]
+}
+
+PowerUp {
+  id: string
+  type: "health"|"shield"|"speed"|"rapidfire"|"emp"
+  x: number
+  y: number
+  amount: number
+}
+
+VisibleEntity {
+  type: "tank"|"obstacle"|"powerup"
+  x: number
+  y: number
+  data?: any
+}
+
+================================================================================
+GAME CONSTANTS
+================================================================================
+
+TIMING
+  Tick Rate: 10 ticks/second
+  Default Match Duration: 180 seconds
+  Default Score Limit: 5 kills
+  Respawn Time: 5 seconds
+
+TANK STATS
+  Max HP: 100
+  Move Speed: 3 units/second
+  Chassis Rotation: 120°/second
+  Turret Rotation: 240°/second
+  Fire Cooldown: 0.8 seconds
+  Projectile Damage: 25 HP
+  Projectile Range: 15 units
+
+VISION
+  View Angle: 45° cone
+  View Range: 20 units
+
+MAP
+  Grid Size: 30 x 30
+  Tank 1 Spawn: (2, 2)
+  Tank 2 Spawn: (27, 27)
+
+POWERUP EFFECTS
+  health:    +30 HP (instant)
+  shield:    Block next hit (10 seconds)
+  speed:     1.5x movement speed (8 seconds)
+  rapidfire: 2x fire rate / 0.5x cooldown (8 seconds)
+  emp:       Disable enemy turret (3 seconds, applies to enemy)
+
+================================================================================
+WEBSOCKET (Socket.IO)
+================================================================================
+
+Connection: ws://localhost:3001
+
+Events Received:
+  "gameState" -> SpectatorState (broadcast every tick)
+
+================================================================================
+HTTP STATUS CODES
+================================================================================
+
+200: Success
+400: Bad Request (invalid parameters)
+401: Unauthorized (missing API key)
+403: Forbidden (invalid API key)
+404: Not Found
+500: Server Error
+
+================================================================================
+PYTHON BOT TEMPLATE
+================================================================================
+
+import requests
+import math
+import time
+
+SERVER = "http://localhost:3001"
+API_KEY = "your-api-key-here"
+HEADERS = {"X-API-Key": API_KEY, "Content-Type": "application/json"}
+
+def move(direction):
+    requests.post(f"{SERVER}/tank/move", headers=HEADERS, json={"direction": direction})
+
+def rotate(direction):
+    requests.post(f"{SERVER}/tank/rotate", headers=HEADERS, json={"direction": direction})
+
+def aim(angle):
+    requests.post(f"{SERVER}/tank/turret", headers=HEADERS, json={"angle": angle})
+
+def fire():
+    requests.post(f"{SERVER}/tank/fire", headers=HEADERS)
+
+def scan():
+    return requests.get(f"{SERVER}/tank/scan", headers=HEADERS).json()
+
+def status():
+    return requests.get(f"{SERVER}/tank/status", headers=HEADERS).json()
+
+def angle_to(from_x, from_y, to_x, to_y):
+    """Calculate angle from point to point (0=North)"""
+    return math.degrees(math.atan2(to_x - from_x, -(to_y - from_y))) % 360
+
+# Main loop
+while True:
+    me = status()
+    if not me.get("alive"):
+        time.sleep(0.5)
+        continue
+
+    visible = scan()
+    for entity in visible.get("visible", []):
+        if entity["type"] == "tank":
+            target_angle = angle_to(me["x"], me["y"], entity["x"], entity["y"])
+            aim(target_angle)
+            time.sleep(0.1)
+            fire()
+            break
+    else:
+        move("forward")
+        rotate("right")
+
+    time.sleep(0.1)
+
+================================================================================
+CURL EXAMPLES
+================================================================================
+
+# Create new game
+curl -X POST http://localhost:3001/game/new
+
+# Start game
+curl -X POST http://localhost:3001/game/start
+
+# Move tank forward
+curl -X POST http://localhost:3001/tank/move \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"direction": "forward"}'
+
+# Rotate chassis left
+curl -X POST http://localhost:3001/tank/rotate \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"direction": "left"}'
+
+# Aim turret at 90 degrees (East)
+curl -X POST http://localhost:3001/tank/turret \
+  -H "X-API-Key: YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"angle": 90}'
+
+# Fire
+curl -X POST http://localhost:3001/tank/fire \
+  -H "X-API-Key: YOUR_KEY"
+
+# Scan environment
+curl -X GET "http://localhost:3001/tank/scan?apiKey=YOUR_KEY"
+
+# Get tank status
+curl -X GET "http://localhost:3001/tank/status?apiKey=YOUR_KEY"
+
+# Get game state
+curl -X GET http://localhost:3001/game/state
+
+================================================================================
+END OF REFERENCE
+================================================================================

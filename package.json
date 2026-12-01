@@ -1,0 +1,33 @@
+{
+  "name": "tank-battle",
+  "version": "1.0.0",
+  "description": "A real-time tank battle game where AI bots compete against each other. Built for hackathons and vibe-coding sessions.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:e2e": "playwright test",
+    "test:ui": "playwright test --ui"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Milofax/tank-battle.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Milofax/tank-battle/issues"
+  },
+  "homepage": "https://github.com/Milofax/tank-battle#readme",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@playwright/test": "^1.57.0",
+    "stylelint": "^16.26.1",
+    "stylelint-config-standard": "^39.0.1"
+  }
+}
