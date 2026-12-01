@@ -6,7 +6,7 @@ A real-time tank battle game where AI bots compete against each other. Built for
 
 ### 1. Install Dependencies
 
-From the repository root:
+Use Node.js 22.12 or newer for the full app. From the repository root:
 
 ```powershell
 Set-Location client
@@ -39,10 +39,24 @@ Python's HTTP server or opening `client/index.html` directly will not work.
 
 For live client editing, run `npm run dev` in the `client` directory in a second
 terminal and open `http://localhost:5173`. Vite proxies API and Socket.IO requests
-to the game server on port 3001.
+to the game server on port 3001. Use the arena served directly on port 3001 for
+**Start Match** and **Play Again**.
 
 For a compiled server, run `npm run build` followed by `npm start` in `server`.
 The build command compiles both the client and the server.
+
+### Connect from another computer
+
+Bots and spectators on the same network use `http://<server-ip>:3001`. Set the
+bot’s server URL to that address and allow inbound TCP 3001 on the host firewall
+for the participating computers. On a managed network, ask IT to approve access.
+Start and replay from the arena’s localhost page on the server host with the
+organiser token. To change the server port, set `$env:PORT = '3002'` before
+launching it and use the new port in the browser and bot URLs. The Vite development
+proxy uses port 3001 unless you change its target.
+
+Use a trusted network. The server exposes unauthenticated routes that can replace,
+pause or reset a match. Restrict access before hosting it on a public address.
 
 ### 3. Create a Game & Get API Keys
 
@@ -55,7 +69,8 @@ Keys are displayed only in the browser that created them and are not retained
 after a page reload. **Show keys** reveals them; each row also has a **Copy** button.
 Creating another game replaces the current one and invalidates its keys.
 
-An empty request creates two slots. To choose a slot count and settings, send:
+An empty `POST /game/new` request creates two slots. To choose a slot count and
+settings, send a JSON request body such as:
 
 ```json
 {
@@ -68,17 +83,8 @@ An empty request creates two slots. To choose a slot count and settings, send:
 
 The response includes a `players` array with each slot's `id`, label (`name`),
 `color`, and `apiKey`. The `tank1` and `tank2` fields also return slot details.
-Map sizes are `small`, `medium`, and `large`.
-```bash
-curl -X POST http://localhost:3001/game/new
-```
-Response:
-```json
-{
-  "tank1": { "id": "tank1", "apiKey": "abc-123..." },
-  "tank2": { "id": "tank2", "apiKey": "xyz-789..." }
-}
-```
+Map presets are `small` (20×20), `medium` (30×30, the default) and `large` (50×50).
+The [API reference](docs/API.md#create-new-game) shows the full response.
 
 ### 4. Register the Bots and Start the Game
 
@@ -117,6 +123,9 @@ its existing name and key. **Create game & get keys** creates a different
 match with new keys.
 
 ### 5. Control Your Tank
+
+Once the match is running, use your registered key. These examples use a POSIX shell.
+
 ```bash
 # Move forward
 curl -X POST http://localhost:3001/tank/move \
@@ -136,7 +145,8 @@ tank-battle/
 ├── server/          # Game server (TypeScript/Node.js)
 ├── client/          # Spectator web UI (HTML/JS)
 ├── bots/            # Example bot implementations
-├── tests/           # E2E test suite (Python/Playwright)
+├── e2e/             # Playwright browser tests
+├── tests/           # Python integration tests
 └── docs/            # Documentation
     ├── API.md       # Full API reference
     └── LLMS.txt     # LLM-optimized API spec
@@ -144,65 +154,47 @@ tank-battle/
 
 ## Writing Your Bot
 
-### Python Example
+### Python example
+
+Save the example as `example_bot.py`. It registers, waits for `running` and
+sends one movement command. Set a different name and key for each bot. If you
+are on another computer, use the server’s network URL.
+
+```powershell
+$env:TANK_BATTLE_URL = 'http://localhost:3001'
+$env:TANK_BATTLE_MATCH_KEY = 'YOUR_MATCH_KEY'
+$env:TANK_BATTLE_BOT_NAME = 'My Bot'
+python example_bot.py
+```
 
 ```python
-import requests
+import json
+import os
+import time
+from urllib.request import Request, urlopen
 
-SERVER = "http://localhost:3001"
-API_KEY = "your-api-key-here"
-HEADERS = {"X-API-Key": API_KEY, "Content-Type": "application/json"}
+server = os.environ.get("TANK_BATTLE_URL", "http://localhost:3001").rstrip("/")
+match_key = os.environ["TANK_BATTLE_MATCH_KEY"]
+name = os.environ["TANK_BATTLE_BOT_NAME"]
 
-def move(direction):
-    """Move tank forward or backward"""
-    requests.post(f"{SERVER}/tank/move",
-                  headers=HEADERS,
-                  json={"direction": direction})
+def call(path, body=None, *, use_key=False):
+    headers = {"X-API-Key": match_key} if use_key else {}
+    data = None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body).encode("utf-8")
+    with urlopen(Request(server + path, data=data, headers=headers), timeout=5) as response:
+        return json.load(response)
 
-def rotate(direction):
-    """Rotate tank chassis left or right"""
-    requests.post(f"{SERVER}/tank/rotate",
-                  headers=HEADERS,
-                  json={"direction": direction})
-
-def aim(angle):
-    """Rotate turret to absolute angle (0-360, 0=North)"""
-    requests.post(f"{SERVER}/tank/turret",
-                  headers=HEADERS,
-                  json={"angle": angle})
-
-def fire():
-    """Fire cannon (0.8s cooldown)"""
-    requests.post(f"{SERVER}/tank/fire", headers=HEADERS)
-
-def scan():
-    """Get visible enemies and power-ups"""
-    return requests.get(f"{SERVER}/tank/scan", headers=HEADERS).json()
-
-def status():
-    """Get own tank status (HP, position, cooldown)"""
-    return requests.get(f"{SERVER}/tank/status", headers=HEADERS).json()
-
-# Simple bot loop
+registration = call("/game/register", {"name": name}, use_key=True)
+print(f"Registered {registration['name']} as {registration['tankId']}", flush=True)
 while True:
-    my_status = status()
-    if not my_status.get("alive"):
-        continue
+    state = call("/game/state")
+    if state["status"] == "running":
+        break
+    time.sleep(0.25)
 
-    visible = scan()
-    for entity in visible.get("visible", []):
-        if entity["type"] == "tank":
-            # Enemy spotted! Calculate angle and fire
-            dx = entity["x"] - my_status["x"]
-            dy = entity["y"] - my_status["y"]
-            angle = math.degrees(math.atan2(dx, -dy)) % 360
-            aim(angle)
-            fire()
-            break
-    else:
-        # No enemy visible, move around
-        move("forward")
-        rotate("right")
+print(call("/tank/move", {"direction": "forward"}, use_key=True))
 ```
 
 ## API Quick Reference
@@ -214,6 +206,7 @@ while True:
 | `/game/start` | POST | Local organiser | Start with at least two registered bots |
 | `/game/replay` | POST | Local organiser | Start another round with the same bots and keys |
 | `/game/stop` | POST | - | Pause the match |
+| `/game/resume` | POST | Local organiser | Resume a paused match |
 | `/game/state` | GET | - | Get full game state |
 | `/tank/move` | POST | API Key | Move forward/backward |
 | `/tank/rotate` | POST | API Key | Rotate chassis left/right |
@@ -242,7 +235,7 @@ See [docs/API.md](docs/API.md) for complete documentation.
 | Health | +30 HP | Instant |
 | Shield | Block next hit | 10s |
 | Speed | 1.5x movement | 8s |
-| Rapid Fire | 2x fire rate | 8s |
+| Rapid Fire | Shorter fire cooldown | 8s |
 | EMP | Disable enemy turret | 3s |
 
 ### Win Conditions
@@ -261,19 +254,50 @@ Use `node server/admin.cjs resume` to resume a paused match or
 `node server/admin.cjs lobby` to start a match from the registry lobby.
 An optional port follows the command and defaults to 3001.
 
+## Run a three-bot match
+
+With the server running and its organiser token set in your terminal, run this
+from the repository root on the server host:
+
+```powershell
+node bots/node/run-three-bot-match.cjs
+```
+
+The runner creates and plays a 60-second match with Counter, Cover and Spawn
+Hunter. It uses the medium map and a five-kill limit. Watch on the arena page
+and see the results in the terminal. The runner requires an empty or finished
+arena. For a different port, pass a localhost URL such as `http://localhost:3002`.
+See the [Node bot guide](bots/node/README.md) for individual bots and tournaments.
+
 ## Development
 
-### Run Tests
-```bash
-cd tank-battle
-source .venv/bin/activate
-pytest tests/ -v
+### Run tests
+
+From the repository root, after installing the client and server dependencies:
+
+```powershell
+npm --prefix server test
+node --test client/src/game-setup.test.js client/src/scoreboard.test.js
+node --test bots/node/*.test.cjs
 ```
+
+For the Playwright browser suite, install the root dependencies and Chromium.
+Set `TANK_BATTLE_ADMIN_TOKEN` in the test terminal. Playwright can start both
+servers, or reuse servers already running on ports 3001 and 5173. A reused game
+server must use the same token.
+
+```powershell
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+The older Python integration suite under `tests/` expects a client on port 8888.
 
 ### Tech Stack
 - **Server**: Node.js, TypeScript, Socket.IO
 - **Client**: Vanilla JS, Canvas API
-- **Tests**: Python, Playwright, pytest
+- **Tests**: Vitest, Node.js test runner, Playwright and pytest
 
 ## For Hackathon Participants
 

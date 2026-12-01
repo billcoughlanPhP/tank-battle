@@ -36,29 +36,37 @@ A third Node.js bot, `node/spawn-hunter.cjs`, identifies and guards the opponent
 spawn, pre-aims during the respawn delay, and fires when the opponent reappears.
 It works with either tank's API key; see [the Node.js bot instructions](node/README.md#spawn-hunter).
 
+For one match with all three, see the [three-bot runner](node/README.md#run-a-three-bot-match).
+
 ## Quick Start
 
 ### 1. Get your API Key
 
-When a game is created, each tank gets an API key. Check the game server output or ask the organizer.
+Ask the organiser for the arena URL and your match key from **Game Setup**.
+From another computer, use the arena’s network address in `--server`.
 
 ### 2. Run a Bot
 
-**Python:**
+From the `bots` directory:
 ```bash
 cd python
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python simple_bot.py --name "My Bot" --api-key YOUR_API_KEY --server http://localhost:3001
 ```
+
+With a match key, `simple_bot.py` registers its name and waits for the organiser
+to start. For your own bot, poll `GET /game/state` and act when `status` is `running`.
 
 ## API Reference
 
 **Full documentation:** See [docs/API.md](../docs/API.md) or [docs/LLMS.txt](../docs/LLMS.txt) for LLM-optimized version.
 
-All endpoints require `X-API-Key` header.
+Send `X-API-Key` to register and to call `/tank/*`. `GET /game/state` is public.
 
 | Endpoint | Method | Body | Description |
 |----------|--------|------|-------------|
+| `/game/register` | POST | `{"name":"My Bot"}` | Register a match slot |
+| `/game/state` | GET | - | Check whether the match is running |
 | `/tank/move` | POST | `{"direction": "forward"\|"backward"}` | Move tank |
 | `/tank/rotate` | POST | `{"direction": "left"\|"right"}` | Rotate chassis |
 | `/tank/turret` | POST | `{"angle": 0-360}` | Aim turret (0=North) |
@@ -70,7 +78,7 @@ All endpoints require `X-API-Key` header.
 
 ```json
 {
-  "success": true,
+  "tankId": "tank1",
   "position": {"x": 5.0, "y": 5.0},
   "visible": [
     {"type": "tank", "x": 10.0, "y": 8.0, "data": {"id": "tank2"}},
@@ -87,7 +95,7 @@ All endpoints require `X-API-Key` header.
 | `health` | Heal HP |
 | `shield` | Block next hit |
 | `speed` | 1.5x movement speed |
-| `rapidfire` | 2x fire rate |
+| `rapidfire` | Shorter fire cooldown |
 | `emp` | Disable enemy turret |
 
 ## Tips

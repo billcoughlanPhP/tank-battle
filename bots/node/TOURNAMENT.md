@@ -2,10 +2,10 @@
 
 Requires Node.js 18 or newer. No additional npm packages are needed. Start the
 game server on this host and set the matching `TANK_BATTLE_ADMIN_TOKEN` in the
-organizer's terminal. Then run this in PowerShell:
+organiser’s terminal. From the repository root, run this in PowerShell:
 
 ```powershell
-Set-Location 'C:\git\tank-battle-main\tank-battle-main\bots\node'
+Set-Location bots/node
 node .\tournament.cjs
 ```
 
@@ -36,7 +36,7 @@ node .\tournament.cjs --rounds 3 --final-ffa
 # Short matches and a chosen output directory.
 node .\tournament.cjs --duration 30 --score-limit 1 --grid-size small --final-ffa --output .\tournaments\quick-test
 
-# Select particular bots, on a different server.
+# Select particular bots and use another port on the server host.
 node .\tournament.cjs --bots counter,spawn-hunter --server http://localhost:3002
 
 # Preview fixtures without contacting the server or starting a game.

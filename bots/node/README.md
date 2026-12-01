@@ -67,13 +67,27 @@ runners accept an optional server URL. Run `node --test spawn-hunter.test.cjs`
 to check spawn inference, camping positions, respawn reactions, firing gates,
 cover selection, retreats, timed returns, and health recovery.
 
+## Run a three-bot match
+
+From the repository root on the server host, with the arena running and its
+organiser token set in your terminal:
+
+```powershell
+node bots/node/run-three-bot-match.cjs
+```
+
+Counter, Cover and Spawn Hunter play on the medium map for up to 60 seconds
+with a five-kill limit. The arena must be empty or finished. Pass a localhost URL
+such as `http://localhost:3002` to use another port. The runner exits at the end
+of the round. Standalone Node bots can stay connected for **Play Again**.
+
 ## Play both strategies
 
 Start the game server on this host and set its `TANK_BATTLE_ADMIN_TOKEN`
-in the organizer's terminal. Then run this in PowerShell:
+in the organiser’s terminal. From the repository root, run this in PowerShell:
 
 ```powershell
-Set-Location 'C:\git\tank-battle-main\tank-battle-main\bots\node'
+Set-Location bots/node
 node .\play-match.cjs
 ```
 
@@ -81,7 +95,7 @@ This creates a fresh game, obtains both API keys, starts the match, and controls
 both tanks until it ends. It replaces the current game. Watch at
 `http://localhost:3001`. Results and strategy decisions are printed to the terminal.
 
-To use another server:
+To use a different port on the same host:
 
 ```powershell
 node .\play-match.cjs http://localhost:3002
@@ -89,7 +103,7 @@ node .\play-match.cjs http://localhost:3002
 
 ## Run the bots separately
 
-Create a game and start each bot with its corresponding API key:
+From the `bots/node` directory, create a game and start each bot with its corresponding API key:
 
 ```powershell
 $game = Invoke-RestMethod -Method Post -Uri 'http://localhost:3001/game/new'
@@ -105,15 +119,16 @@ node .\tank2-cover.cjs TANK2_API_KEY
 ```
 
 After both bots register, start the match from the server host using the
-organizer token:
+organiser token:
 
 ```powershell
 node ../../server/admin.cjs start
 ```
 
 Each bot registers its strategy name by default. Pass the server URL and then a
-name to override it. It waits while the game
-is waiting or paused. After a manual match ends, it waits for **Play Again**
+name to override it. Use the arena’s network URL on another computer.
+Each bot polls `GET /game/state` about every 250 ms while waiting or paused and
+sends gameplay commands when `status` is `running`. After a manual match ends, it waits for **Play Again**
 and uses the same key for the next round. A new match generates new keys, so
 restart the standalone bots with the new keys. Do not run
 the pair runner and standalone bots at the same time, or combine these with demo
