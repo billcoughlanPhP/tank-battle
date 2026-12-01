@@ -526,7 +526,7 @@ function broadcastLobbyState() {
  * POST /game/new
  * Create a new game
  */
-app.post('/game/new', (req, res, next) => {
+app.post('/game/new', organizerOnly, (req, res, next) => {
   try {
     const result = createNamedGame(game, tankApiKeys, req.body, GRID_SIZE_PRESETS);
     io.emit('gameState', game.getSpectatorState());

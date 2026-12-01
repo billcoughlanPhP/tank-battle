@@ -40,7 +40,7 @@ Python's HTTP server or opening `client/index.html` directly will not work.
 For live client editing, run `npm run dev` in the `client` directory in a second
 terminal and open `http://localhost:5173`. Vite proxies API and Socket.IO requests
 to the game server on port 3001. Use the arena served directly on port 3001 for
-**Start Match** and **Play Again**.
+**Create game & get keys**, **Start Match** and **Play Again**.
 
 For a compiled server, run `npm run build` followed by `npm start` in `server`.
 The build command compiles both the client and the server.
@@ -50,18 +50,19 @@ The build command compiles both the client and the server.
 Bots and spectators on the same network use `http://<server-ip>:3001`. Set the
 bot’s server URL to that address and allow inbound TCP 3001 on the host firewall
 for the participating computers. On a managed network, ask IT to approve access.
-Start and replay from the arena’s localhost page on the server host with the
+Create, start and replay from the arena’s localhost page on the server host with the
 organiser token. To change the server port, set `$env:PORT = '3002'` before
 launching it and use the new port in the browser and bot URLs. The Vite development
 proxy uses port 3001 unless you change its target.
 
-Use a trusted network. The server exposes unauthenticated routes that can replace,
+Use a trusted network. The server exposes unauthenticated routes that can
 pause or reset a match. Restrict access before hosting it on a public address.
 
 ### 3. Create a Game & Get API Keys
 
-In the spectator page, expand **GAME SETUP**, choose 2–6 bot slots, select the
-time, score and map settings, and choose **Create game & get keys**. Give each bot
+Open the arena at `http://localhost:3001` on the server host. Expand **GAME SETUP**,
+paste the **Organiser token**, select 2–6 bot slots and the time, score and map
+settings, then choose **Create game & get keys**. Give each bot
 one key. Each bot registers its name with `POST /game/register`. Registered names
 appear in Game Setup and on the scoreboard.
 
@@ -69,8 +70,8 @@ Keys are displayed only in the browser that created them and are not retained
 after a page reload. **Show keys** reveals them; each row also has a **Copy** button.
 Creating another game replaces the current one and invalidates its keys.
 
-An empty `POST /game/new` request creates two slots. To choose a slot count and
-settings, send a JSON request body such as:
+An empty `POST /game/new` request with organiser authorisation creates two slots.
+To choose a slot count and settings, use a JSON body such as:
 
 ```json
 {
@@ -101,7 +102,7 @@ you can paste the token into **Organiser token** in **Game Setup**, even before
 any bots have joined. Select **Start Match** once at least two bots have
 registered. Empty slots are dropped and their keys expire for that match, so
 bots cannot join after the start. The browser clears the token field on
-submission and does not save it.
+each submission and does not save it.
 
 For a terminal start on the server host, use the same environment variable
 and run this from the main folder:
@@ -203,7 +204,7 @@ print(call("/tank/move", {"direction": "forward"}, use_key=True))
 
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
-| `/game/new` | POST | - | Create game, get API keys |
+| `/game/new` | POST | Local organiser | Create game, get API keys |
 | `/game/register` | POST | Match key | Register the bot name for a slot |
 | `/game/start` | POST | Local organiser | Start with at least two registered bots |
 | `/game/replay` | POST | Local organiser | Start another round with the same bots and keys |
@@ -268,9 +269,8 @@ node --test client/src/game-setup.test.js client/src/scoreboard.test.js
 ```
 
 For the Playwright browser suite, install the root dependencies and Chromium.
-Set `TANK_BATTLE_ADMIN_TOKEN` in the test terminal. Playwright can start both
-servers, or reuse servers already running on ports 3001 and 5173. A reused game
-server must use the same token.
+Set `TANK_BATTLE_ADMIN_TOKEN` in the test terminal. Playwright can start the
+arena or reuse an already running server on port 3001 with the same token.
 
 ```powershell
 npm install

@@ -12,7 +12,8 @@ Query: ?apiKey={uuid}
 Match keys: Obtain from POST /game/new, then POST /game/register using X-API-Key.
 Tank endpoints accept the header or query parameter. An unregistered manual slot returns HTTP 409.
 Local organiser: Connect directly to the arena's localhost URL from the server host.
-Send Authorization: Bearer <TANK_BATTLE_ADMIN_TOKEN> for start, replay, resume,
+Send Authorization: Bearer <TANK_BATTLE_ADMIN_TOKEN> for match creation, start,
+replay, resume,
 lobby start and demo start. Keep the organiser token on the server host.
 
 ================================================================================
@@ -20,7 +21,7 @@ ENDPOINTS - GAME MANAGEMENT
 ================================================================================
 
 POST /game/new
-  Auth: None. Replaces the current match and its keys.
+  Auth: Local organiser. Replaces the current match and its keys.
   Request: {} or {botCount: 3, timeLimit: 60, scoreLimit: 5, gridSize: "medium"}
   Limits: 2–6 bots, 30–3600 seconds, 1–99 kills.
   Maps: small (20×20), medium (30×30), large (50×50).
@@ -314,8 +315,9 @@ print(call("/tank/move", {"direction": "forward"}, use_key=True))
 CURL EXAMPLES
 ================================================================================
 
-# Create new game
-curl -X POST http://localhost:3001/game/new
+# Create a game from the server host
+curl -fsS -X POST http://localhost:3001/game/new \
+  -H "Authorization: Bearer $TANK_BATTLE_ADMIN_TOKEN"
 
 # Register with one returned key. Repeat with a different key and name.
 curl -fsS -X POST http://localhost:3001/game/register \

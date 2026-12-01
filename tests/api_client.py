@@ -69,7 +69,7 @@ class GameClient:
 
     def new_game(self) -> GameKeys:
         """Create a new game and return API keys."""
-        data = self._post("/game/new")
+        data = self._organizer_post("/game/new")
         assert data.get("success") is True, f"Failed to create new game: {data}"
         for player in data["players"]:
             registration = self._post("/game/register", json={"name": player["name"]},

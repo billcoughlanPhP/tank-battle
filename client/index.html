@@ -44,7 +44,7 @@
       <span>CONTROL:</span>
       <div style="display: flex; gap: 5px;">
         <button id="stop-btn" style="display: none; background: linear-gradient(135deg, #e94560, #a83248); border: none; color: #fff; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px;">STOP</button>
-        <button id="new-game-btn" style="background: linear-gradient(135deg, #a855f7, #7e3aaf); border: none; color: #fff; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px;">NEW GAME</button>
+        <button id="new-game-btn" hidden style="background: linear-gradient(135deg, #a855f7, #7e3aaf); border: none; color: #fff; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px;">NEW GAME</button>
       </div>
     </div>
   </div>
@@ -78,7 +78,15 @@
     <details id="game-setup" class="game-setup" open>
       <summary>GAME SETUP</summary>
       <p class="setup-help">Choose how many bot slots to open. Each bot registers its own name using a match key.</p>
-      <form id="game-setup-form">
+      <form id="local-start-form" class="setup-keys" method="post" autocomplete="off" hidden>
+        <label for="local-start-token">Organiser token</label>
+        <div class="setup-key-controls">
+          <input id="local-start-token" type="password" autocomplete="off" spellcheck="false" required disabled>
+          <button id="local-start-button" class="setup-secondary" type="submit" disabled hidden>Start Match</button>
+        </div>
+        <p id="local-start-status" class="setup-help" role="status"></p>
+      </form>
+      <form id="game-setup-form" hidden>
         <label>Number of bot slots
           <select id="setup-bot-count" name="botCount">
             <option value="2" selected>2</option>
@@ -108,7 +116,7 @@
           </label>
         </div>
         <p class="setup-help">Creating a game replaces the current match and invalidates its API keys.</p>
-        <button id="setup-create" class="setup-primary" type="submit">Create game &amp; get keys</button>
+        <button id="setup-create" class="setup-primary" type="submit" disabled>Create game &amp; get keys</button>
       </form>
       <p id="setup-error" class="setup-error" role="alert" hidden></p>
       <p id="setup-status" class="setup-help" role="status"></p>
@@ -117,14 +125,6 @@
         <p class="setup-help">Give each bot one key. The organiser can start once two bots have registered. Empty slots are left out. Keys are shown until you reload.</p>
         <div id="setup-key-list"></div>
       </section>
-      <form id="local-start-form" class="setup-keys" method="post" autocomplete="off" hidden>
-        <label for="local-start-token">Organiser token</label>
-        <div class="setup-key-controls">
-          <input id="local-start-token" type="password" autocomplete="off" spellcheck="false" required disabled>
-          <button id="local-start-button" class="setup-secondary" type="submit" disabled>Start Match</button>
-        </div>
-        <p id="local-start-status" class="setup-help" role="status"></p>
-      </form>
     </details>
     </div>
   </aside>

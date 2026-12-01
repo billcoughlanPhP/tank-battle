@@ -60,8 +60,8 @@ async function postGame(path, body, token) {
   return result;
 }
 
-export async function createGame(settings) {
-  return postGame('/game/new', settings);
+export async function createGame(settings, token) {
+  return postGame('/game/new', settings, token);
 }
 
 export async function fetchOrganizerAvailability() {

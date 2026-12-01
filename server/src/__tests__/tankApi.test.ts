@@ -389,7 +389,7 @@ describe('Game Control API', () => {
   let app: ReturnType<typeof createApp>['app'];
 
   async function createRegisteredMatch() {
-    const { body } = await request(app).post('/game/new').expect(200);
+    const { body } = await request(app).post('/game/new').set('Authorization', organizerAuthorization).expect(200);
     for (const { apiKey, name } of body.players) {
       await request(app).post('/game/register').set('X-API-Key', apiKey).send({ name }).expect(200);
     }
@@ -431,7 +431,7 @@ describe('Game Control API', () => {
 
   describe('POST /game/new', () => {
     it('should create new game', async () => {
-      const res = await request(app).post('/game/new');
+      const res = await request(app).post('/game/new').set('Authorization', organizerAuthorization);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -440,7 +440,7 @@ describe('Game Control API', () => {
     });
 
     it('should return API keys', async () => {
-      const res = await request(app).post('/game/new');
+      const res = await request(app).post('/game/new').set('Authorization', organizerAuthorization);
 
       expect(res.body.tank1.apiKey).toBeDefined();
       expect(res.body.tank2.apiKey).toBeDefined();
@@ -502,7 +502,7 @@ describe('Game Control API', () => {
 
   describe('POST /game/setTime', () => {
     beforeEach(async () => {
-      await request(app).post('/game/new');
+      await request(app).post('/game/new').set('Authorization', organizerAuthorization);
     });
 
     it('should set time', async () => {
@@ -533,7 +533,7 @@ describe('Game Control API', () => {
 
   describe('POST /game/setConfig', () => {
     beforeEach(async () => {
-      await request(app).post('/game/new');
+      await request(app).post('/game/new').set('Authorization', organizerAuthorization);
     });
 
     it('should set config', async () => {

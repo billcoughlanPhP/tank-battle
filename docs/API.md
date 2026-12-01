@@ -61,7 +61,9 @@ X-API-Key: your-api-key-here
 
 ### Create New Game
 
-Creates a new game and returns one API key per bot slot.
+Creates a new game and returns one API key per bot slot. Requires a direct
+localhost connection and `Authorization: Bearer <TANK_BATTLE_ADMIN_TOKEN>`.
+Requests without local organiser authorisation return HTTP 403.
 
 ```
 POST /game/new
@@ -107,7 +109,7 @@ rename a registered slot returns HTTP 409. The game state includes a
 
 ### Start Game
 
-Starting or resuming play requires a direct loopback connection to the game server
+Creating, starting or resuming play requires a direct loopback connection to the game server
 and `Authorization: Bearer <TANK_BATTLE_ADMIN_TOKEN>`. The same rule applies to
 `POST /lobby/start` and `POST /game/demo/start`. Requests without local organiser
 authorisation return HTTP 403. The localhost browser may start a manual match

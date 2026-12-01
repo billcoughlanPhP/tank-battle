@@ -27,7 +27,7 @@ export function requireOrganizer(token = process.env.TANK_BATTLE_ADMIN_TOKEN): R
   return (req, res, next) => {
     const supplied = Buffer.from(req.get('Authorization') ?? '');
     if (!isDirectLocalRequest(req) || !expected || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-      return res.status(403).json({ error: 'Start requires local access on the server host and a valid organiser token.' });
+      return res.status(403).json({ error: 'This action requires local access on the server host and a valid organiser token.' });
     }
     next();
   };

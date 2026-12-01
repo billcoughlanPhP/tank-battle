@@ -584,7 +584,7 @@ export function createApp(onLobbyChange?: (state: AppState) => void, organizerTo
   /**
    * POST /game/new
    */
-  app.post('/game/new', (req, res, next) => {
+  app.post('/game/new', organizerOnly, (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store').json(createNamedGame(state.game, state.tankApiKeys, req.body, GRID_SIZE_PRESETS));
     } catch (error) {
