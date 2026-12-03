@@ -45,6 +45,13 @@ to the game server on port 3001. Use the arena served directly on port 3001 for
 For a compiled server, run `npm run build` followed by `npm start` in `server`.
 The build command compiles both the client and the server.
 
+### Maximise the arena
+
+The arena fits the whole map, including the 50×50 preset. Select
+**Maximise arena** below the map to use the available browser space for the
+arena and show scores down the right. Press **Esc** or select
+**Exit maximised view** to return to Game Setup and the normal layout.
+
 ### Connect from another computer
 
 Bots and spectators on the same network use `http://<server-ip>:3001`. Set the

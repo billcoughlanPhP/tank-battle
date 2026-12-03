@@ -345,9 +345,8 @@
 
     #game-canvas {
       display: block;
-      width: min(100cqw, 100cqh, 850px);
+      width: min(100cqw, calc(100cqh * var(--arena-aspect, 1)));
       height: auto;
-      aspect-ratio: 1;     /* Quadratisch */
       background: #0d1117;
     }
 
@@ -1492,8 +1491,63 @@
       .control-panel { flex: auto; width: calc(100% - 24px); margin: 12px; max-height: none; padding: 18px; }
       .main-game-wrapper { flex: auto; width: 100%; height: auto; padding: 12px; }
       .game-container { flex: none; container-type: normal; }
-      #game-canvas { width: min(100%, 850px); }
+      #game-canvas { width: 100%; }
     }
+
+    body.arena-maximised { height: 100dvh; min-height: 0; overflow: hidden; }
+    .arena-maximised .main-game-wrapper {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(100px, 23vw, 240px);
+      grid-template-rows: auto minmax(0, 1fr);
+      align-items: stretch;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: 8px;
+    }
+    .arena-maximised .main-game-wrapper > h1,
+    .arena-maximised .info-bar,
+    .arena-maximised .legend-bar,
+    .arena-maximised .events-log,
+    .arena-maximised .control-panel,
+    .arena-maximised #demo-overlay,
+    .arena-maximised #winner-overlay { display: none; }
+    .arena-maximised .game-container { grid-area: 1 / 1 / 3 / 2; container-type: size; }
+    .arena-maximised #game-canvas { width: min(100cqw, calc(100cqh * var(--arena-aspect, 1))); }
+    .arena-maximised #restore-arena { grid-area: 1 / 2; min-width: 0; }
+    .arena-maximised .score-board {
+      grid-area: 2 / 2;
+      flex-direction: column;
+      justify-content: flex-start;
+      min-height: 0;
+      gap: 6px;
+      overflow-y: auto;
+    }
+    .arena-maximised .score-board .player-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+      padding: 8px;
+      border: 2px solid color-mix(in srgb, var(--player-color) 50%, transparent);
+      border-radius: 8px;
+      text-align: left;
+    }
+    .arena-maximised .score-board .player-card .player-header {
+      flex-direction: row;
+      margin: 0;
+      min-width: 0;
+    }
+    .arena-maximised .score-board .player-card .player-name {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-size: 10px;
+    }
+    .arena-maximised .score-board .player-card .player-score { font-size: 21px; }
+    .arena-maximised .score-board .tank-icon,
+    .arena-maximised .score-board .health-bar,
+    .arena-maximised .score-board .vs-divider { display: none; }
 
     /* Named games issue keys once and wait for the user to connect their bots. */
     .game-setup { margin-bottom: 24px; padding-bottom: 22px; border-bottom: 1px solid #344259; }

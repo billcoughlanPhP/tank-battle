@@ -2,7 +2,7 @@
 // Canvas rendering for the game
 
 import { state } from './state.js';
-import { CELL_SIZE, COLORS, getTankColors, getTankColorsFromHex } from './config.js';
+import { CANVAS_PADDING, CELL_SIZE, COLORS, getTankColors, getTankColorsFromHex } from './config.js';
 import { updateParticles, renderParticles, renderDamageNumbers } from './particles.js';
 
 let canvas = null;
@@ -16,23 +16,31 @@ export function initRenderer() {
 export function render() {
   if (!canvas || !ctx) return;
 
+  const gameState = state.gameState;
+  if (gameState) {
+    const width = gameState.grid.width * CELL_SIZE + CANVAS_PADDING * 2;
+    const height = gameState.grid.height * CELL_SIZE + CANVAS_PADDING * 2;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.setProperty('--arena-aspect', String(width / height));
+    }
+  }
+
   updateParticles();
+
+  ctx.fillStyle = COLORS.background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!gameState) {
+    requestAnimationFrame(render);
+    return;
+  }
 
   // Apply screen shake
   ctx.save();
+  ctx.translate(CANVAS_PADDING, CANVAS_PADDING);
   if (state.screenShake > 0.5) {
     ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
-  }
-
-  // Clear
-  ctx.fillStyle = COLORS.background;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const gameState = state.gameState;
-  if (!gameState) {
-    ctx.restore();
-    requestAnimationFrame(render);
-    return;
   }
 
   const { grid, tanks, projectiles, visibility } = gameState;

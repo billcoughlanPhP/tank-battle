@@ -10,6 +10,9 @@ export function initControls() {
   // Keyboard handler for view mode switching
   document.addEventListener('keydown', handleKeydown);
 
+  document.getElementById('maximise-arena').addEventListener('click', () => setArenaMaximised(true));
+  document.getElementById('restore-arena').addEventListener('click', () => setArenaMaximised(false));
+
   // NEW GAME opens the named game and API-key setup form.
   document.getElementById('new-game-btn').addEventListener('click', handleNewGame);
 
@@ -23,7 +26,19 @@ export function initControls() {
   document.getElementById('winner-overlay').addEventListener('click', handleWinnerClick);
 }
 
+function setArenaMaximised(maximised) {
+  const restore = document.getElementById('restore-arena');
+  document.body.classList.toggle('arena-maximised', maximised);
+  restore.hidden = !maximised;
+  const focusTarget = maximised ? restore : document.getElementById('maximise-arena');
+  focusTarget.focus({ preventScroll: true });
+}
+
 function handleKeydown(e) {
+  if (e.key === 'Escape' && document.body.classList.contains('arena-maximised')) {
+    setArenaMaximised(false);
+    return;
+  }
   if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
   const viewModeEl = document.getElementById('view-mode');
   const keyNum = parseInt(e.key);
